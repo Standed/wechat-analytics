@@ -60,6 +60,11 @@ tmp/
 temp/
 *.tmp
 
+# Playwright
+.playwright/
+playwright-report/
+test-results/
+
 # CCPM specific
 .claude/epics/*/updates/
 .claude/logs/
