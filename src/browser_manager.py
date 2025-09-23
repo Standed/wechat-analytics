@@ -68,72 +68,233 @@ class BrowserManager:
             raise
 
     async def _apply_stealth_measures(self) -> None:
-        """Apply additional anti-detection measures"""
+        """Apply comprehensive anti-detection measures"""
         if not BrowserConfig.STEALTH_MODE:
             return
 
-        # Remove automation indicators
-        await self.context.add_init_script("""
-            Object.defineProperty(navigator, 'webdriver', {
-                get: () => undefined,
-            });
+        logger.debug("Applying comprehensive stealth measures...")
 
-            // Remove automation-specific properties
-            delete window.cdc_adoQpoasnfa76pfcZLmcfl_Array;
-            delete window.cdc_adoQpoasnfa76pfcZLmcfl_Promise;
-            delete window.cdc_adoQpoasnfa76pfcZLmcfl_Symbol;
+        # Enhanced stealth script with more comprehensive detection evasion
+        stealth_script = """
+        // Remove webdriver property
+        Object.defineProperty(navigator, 'webdriver', {
+            get: () => undefined,
+        });
 
-            // Mock plugins
-            Object.defineProperty(navigator, 'plugins', {
-                get: () => [1, 2, 3, 4, 5],
-            });
+        // Remove automation-specific properties (more comprehensive)
+        [
+            'cdc_adoQpoasnfa76pfcZLmcfl_Array',
+            'cdc_adoQpoasnfa76pfcZLmcfl_Promise',
+            'cdc_adoQpoasnfa76pfcZLmcfl_Symbol',
+            'cdc_adoQpoasnfa76pfcZLmcfl_JSON',
+            'cdc_adoQpoasnfa76pfcZLmcfl_Object',
+            'cdc_adoQpoasnfa76pfcZLmcfl_Proxy'
+        ].forEach(prop => {
+            delete window[prop];
+        });
 
-            // Mock languages
-            Object.defineProperty(navigator, 'languages', {
-                get: () => ['en-US', 'en'],
-            });
+        // Mock realistic plugins
+        Object.defineProperty(navigator, 'plugins', {
+            get: () => [
+                {
+                    0: {type: "application/x-google-chrome-pdf", suffixes: "pdf", description: "Portable Document Format"},
+                    description: "Portable Document Format",
+                    filename: "internal-pdf-viewer",
+                    length: 1,
+                    name: "Chrome PDF Plugin"
+                },
+                {
+                    0: {type: "application/pdf", suffixes: "pdf", description: ""},
+                    description: "",
+                    filename: "mhjfbmdgcfjbbpaeojofohoefgiehjai",
+                    length: 1,
+                    name: "Chrome PDF Viewer"
+                },
+                {
+                    0: {type: "application/x-nacl", suffixes: "", description: "Native Client Executable"},
+                    1: {type: "application/x-pnacl", suffixes: "", description: "Portable Native Client Executable"},
+                    description: "",
+                    filename: "internal-nacl-plugin",
+                    length: 2,
+                    name: "Native Client"
+                }
+            ],
+        });
 
-            // Mock permissions
-            const originalQuery = window.navigator.permissions.query;
-            window.navigator.permissions.query = (parameters) => (
-                parameters.name === 'notifications' ?
-                    Promise.resolve({ state: Notification.permission }) :
-                    originalQuery(parameters)
-            );
-        """)
+        // Mock more realistic languages
+        Object.defineProperty(navigator, 'languages', {
+            get: () => ['zh-CN', 'zh', 'en-US', 'en'],
+        });
 
-    async def navigate_to_wechat(self) -> bool:
-        """Navigate to WeChat web version"""
+        // Mock hardware concurrency
+        Object.defineProperty(navigator, 'hardwareConcurrency', {
+            get: () => 8,
+        });
+
+        // Mock device memory
+        Object.defineProperty(navigator, 'deviceMemory', {
+            get: () => 8,
+        });
+
+        // Mock connection
+        Object.defineProperty(navigator, 'connection', {
+            get: () => ({
+                effectiveType: '4g',
+                downlink: 10,
+                rtt: 50,
+                saveData: false
+            }),
+        });
+
+        // Mock permissions with more realistic responses
+        const originalQuery = window.navigator.permissions.query;
+        window.navigator.permissions.query = (parameters) => {
+            if (parameters.name === 'notifications') {
+                return Promise.resolve({ state: Notification.permission });
+            } else if (parameters.name === 'geolocation') {
+                return Promise.resolve({ state: 'prompt' });
+            } else if (parameters.name === 'camera') {
+                return Promise.resolve({ state: 'prompt' });
+            } else if (parameters.name === 'microphone') {
+                return Promise.resolve({ state: 'prompt' });
+            }
+            return originalQuery(parameters);
+        };
+
+        // Override chrome runtime
+        if (!window.chrome) {
+            window.chrome = {};
+        }
+        if (!window.chrome.runtime) {
+            window.chrome.runtime = {
+                onConnect: undefined,
+                onMessage: undefined
+            };
+        }
+
+        // Hide selenium indicators
+        Object.defineProperty(window, 'callSelenium', { get: () => undefined });
+        Object.defineProperty(window, '_selenium', { get: () => undefined });
+        Object.defineProperty(window, '__selenium_unwrapped', { get: () => undefined });
+        Object.defineProperty(window, '__selenium_evaluate', { get: () => undefined });
+        Object.defineProperty(window, '__selenium_recorder', { get: () => undefined });
+        Object.defineProperty(document, '__selenium_unwrapped', { get: () => undefined });
+        Object.defineProperty(document, '__selenium_evaluate', { get: () => undefined });
+        Object.defineProperty(document, '__selenium_recorder', { get: () => undefined });
+
+        // Mock getUserMedia
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+            const originalGetUserMedia = navigator.mediaDevices.getUserMedia;
+            navigator.mediaDevices.getUserMedia = function(constraints) {
+                return originalGetUserMedia.call(this, constraints);
+            };
+        }
+
+        // Add realistic viewport and screen properties
+        Object.defineProperty(screen, 'availTop', { get: () => 23 });
+        Object.defineProperty(screen, 'availLeft', { get: () => 0 });
+
+        // Mock Date.prototype.getTimezoneOffset for realistic timezone
+        const originalGetTimezoneOffset = Date.prototype.getTimezoneOffset;
+        Date.prototype.getTimezoneOffset = function() {
+            return -480; // UTC+8 (China Standard Time)
+        };
+
+        // Add random mouse movements and timing variations
+        let mouseX = Math.random() * window.innerWidth;
+        let mouseY = Math.random() * window.innerHeight;
+
+        setInterval(() => {
+            mouseX += (Math.random() - 0.5) * 10;
+            mouseY += (Math.random() - 0.5) * 10;
+            mouseX = Math.max(0, Math.min(window.innerWidth, mouseX));
+            mouseY = Math.max(0, Math.min(window.innerHeight, mouseY));
+
+            document.dispatchEvent(new MouseEvent('mousemove', {
+                clientX: mouseX,
+                clientY: mouseY,
+                bubbles: true
+            }));
+        }, 1000 + Math.random() * 2000);
+
+        console.log('🛡️ Stealth measures activated');
+        """
+
+        await self.context.add_init_script(stealth_script)
+
+        # Set additional headers to appear more like a real browser
+        await self.context.set_extra_http_headers({
+            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
+            'Accept-Encoding': 'gzip, deflate, br',
+            'Accept-Language': 'zh-CN,zh;q=0.9,en-US;q=0.8,en;q=0.7',
+            'Cache-Control': 'max-age=0',
+            'Sec-Ch-Ua': '"Google Chrome";v="119", "Chromium";v="119", "Not?A_Brand";v="24"',
+            'Sec-Ch-Ua-Mobile': '?0',
+            'Sec-Ch-Ua-Platform': '"macOS"',
+            'Sec-Fetch-Dest': 'document',
+            'Sec-Fetch-Mode': 'navigate',
+            'Sec-Fetch-Site': 'none',
+            'Sec-Fetch-User': '?1',
+            'Upgrade-Insecure-Requests': '1'
+        })
+
+        logger.debug("✓ Comprehensive stealth measures applied")
+
+    async def navigate_to_wechat(self, use_mp: bool = False) -> bool:
+        """
+        Navigate to WeChat web version or Official Account backend
+
+        Args:
+            use_mp: If True, navigate to MP backend; if False, navigate to regular WeChat web
+        """
         try:
-            logger.info(f"Navigating to WeChat: {WeChatConfig.LOGIN_URL}")
+            url = WeChatConfig.MP_LOGIN_URL if use_mp else WeChatConfig.LOGIN_URL
+            page_type = "WeChat MP" if use_mp else "WeChat Web"
+
+            logger.info(f"Navigating to {page_type}: {url}")
 
             if not self.page:
                 raise RuntimeError("Browser not initialized. Call setup() first.")
 
             # Navigate to WeChat
             response = await self.page.goto(
-                WeChatConfig.LOGIN_URL,
+                url,
                 wait_until="domcontentloaded"
             )
 
             if response and response.status == 200:
-                logger.info("Successfully loaded WeChat web page")
+                logger.info(f"Successfully loaded {page_type} page")
 
                 # Wait for QR code to appear (indicates page loaded correctly)
+                qr_selector = WeChatConfig.SELECTORS["mp_qr_code"] if use_mp else WeChatConfig.SELECTORS["qr_code"]
+
                 try:
                     await self.page.wait_for_selector(
-                        WeChatConfig.SELECTORS["qr_code"],
+                        qr_selector,
                         timeout=10000
                     )
-                    logger.info("QR code detected - WeChat page loaded successfully")
+                    logger.info(f"QR code detected - {page_type} page loaded successfully")
                     return True
                 except Exception as e:
                     logger.warning(f"QR code not detected: {e}")
+
+                    # Try alternative selectors for MP
+                    if use_mp:
+                        try:
+                            await self.page.wait_for_selector(
+                                WeChatConfig.SELECTORS["mp_login_qr"],
+                                timeout=5000
+                            )
+                            logger.info("Alternative MP QR code detected")
+                            return True
+                        except Exception:
+                            pass
+
                     return True  # Page might still be functional
 
             else:
                 status = response.status if response else "No response"
-                logger.error(f"Failed to load WeChat page. Status: {status}")
+                logger.error(f"Failed to load {page_type} page. Status: {status}")
                 return False
 
         except Exception as e:
@@ -228,21 +389,33 @@ class BrowserManager:
         await self.cleanup()
 
 
-# Convenience function for quick testing
-async def test_wechat_access():
-    """Quick test to verify WeChat access works"""
+# Convenience functions for quick testing
+async def test_wechat_access(use_mp: bool = False):
+    """
+    Quick test to verify WeChat access works
+
+    Args:
+        use_mp: If True, test MP backend access; if False, test regular WeChat web
+    """
+    page_type = "WeChat MP" if use_mp else "WeChat Web"
     async with BrowserManager() as browser:
-        success = await browser.navigate_to_wechat()
+        success = await browser.navigate_to_wechat(use_mp=use_mp)
         if success:
             info = await browser.get_page_info()
-            logger.info(f"WeChat access test successful: {info}")
+            logger.info(f"{page_type} access test successful: {info}")
 
             # Take screenshot for verification
-            await browser.take_screenshot()
+            screenshot_name = "mp_access_test.png" if use_mp else "wechat_access_test.png"
+            await browser.take_screenshot(Path("logs") / screenshot_name)
             return True
         else:
-            logger.error("WeChat access test failed")
+            logger.error(f"{page_type} access test failed")
             return False
+
+
+async def test_mp_access():
+    """Quick test specifically for MP backend access"""
+    return await test_wechat_access(use_mp=True)
 
 
 if __name__ == "__main__":

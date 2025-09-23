@@ -1,0 +1,169 @@
+version: '3.8'
+
+services:
+  wechat-analytics:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: wechat-analytics
+    hostname: wechat-analytics
+    restart: unless-stopped
+
+    # Environment variables
+    environment:
+      # WeChat Configuration
+      - WECHAT_LOGIN_URL=https://wx.qq.com/
+      - WECHAT_MP_LOGIN_URL=https://mp.weixin.qq.com/
+      - WECHAT_TIMEOUT=30
+
+      # Browser Configuration
+      - HEADLESS=true
+      - BROWSER_TYPE=chromium
+      - STEALTH_MODE=true
+      - VIEWPORT_WIDTH=1366
+      - VIEWPORT_HEIGHT=768
+
+      # Logging
+      - LOG_LEVEL=INFO
+      - LOG_FILE=logs/app.log
+
+      # Data Storage
+      - DATA_DIR=data
+      - EXPORT_FORMAT=csv
+
+      # Feishu Integration (Set these in .env file)
+      - FEISHU_APP_ID=${FEISHU_APP_ID:-}
+      - FEISHU_APP_SECRET=${FEISHU_APP_SECRET:-}
+      - FEISHU_FOLDER_TOKEN=${FEISHU_FOLDER_TOKEN:-}
+
+      # Sync Configuration
+      - FEISHU_AUTO_SYNC=true
+      - FEISHU_SYNC_INTERVAL=3600
+      - FEISHU_SYNC_BATCH_SIZE=100
+      - FEISHU_TABLE_PREFIX=WeChat Analytics
+
+      # System Configuration
+      - TZ=Asia/Shanghai
+      - PYTHONUNBUFFERED=1
+
+    # Volumes for persistent data
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./config.yaml:/app/config.yaml:ro
+      - ./.env:/app/.env:ro
+
+    # Network configuration
+    networks:
+      - wechat-analytics-network
+
+    # Resource limits
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+          cpus: '1.0'
+        reservations:
+          memory: 512M
+          cpus: '0.5'
+
+    # Health check
+    healthcheck:
+      test: ["CMD", "python", "-c", "import asyncio; from src.wechat_analytics import WeChatAnalytics; analytics = WeChatAnalytics(); result = asyncio.run(analytics.get_status()); exit(0 if result.get('overall_status') in ['healthy', 'warning'] else 1)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+    # Security options
+    security_opt:
+      - no-new-privileges:true
+
+    # Read-only root filesystem (with necessary writable volumes)
+    read_only: false  # Set to true for enhanced security if all writes go to volumes
+
+    # Logging configuration
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "100m"
+        max-file: "3"
+
+    # Labels for container management
+    labels:
+      - "com.wechat-analytics.description=WeChat Official Account Analytics System"
+      - "com.wechat-analytics.version=1.0.0"
+      - "com.wechat-analytics.environment=production"
+
+  # Optional: Database service (if using external database)
+  # postgres:
+  #   image: postgres:15-alpine
+  #   container_name: wechat-analytics-db
+  #   restart: unless-stopped
+  #   environment:
+  #     - POSTGRES_DB=wechat_analytics
+  #     - POSTGRES_USER=wechat_user
+  #     - POSTGRES_PASSWORD=${DB_PASSWORD:-changeme}
+  #   volumes:
+  #     - postgres_data:/var/lib/postgresql/data
+  #   networks:
+  #     - wechat-analytics-network
+  #   healthcheck:
+  #     test: ["CMD-SHELL", "pg_isready -U wechat_user -d wechat_analytics"]
+  #     interval: 30s
+  #     timeout: 10s
+  #     retries: 3
+
+  # Optional: Redis service (for caching and session storage)
+  # redis:
+  #   image: redis:7-alpine
+  #   container_name: wechat-analytics-redis
+  #   restart: unless-stopped
+  #   command: redis-server --appendonly yes
+  #   volumes:
+  #     - redis_data:/data
+  #   networks:
+  #     - wechat-analytics-network
+  #   healthcheck:
+  #     test: ["CMD", "redis-cli", "ping"]
+  #     interval: 30s
+  #     timeout: 10s
+  #     retries: 3
+
+  # Optional: Monitoring service (Prometheus/Grafana)
+  # prometheus:
+  #   image: prom/prometheus:latest
+  #   container_name: wechat-analytics-prometheus
+  #   restart: unless-stopped
+  #   command:
+  #     - '--config.file=/etc/prometheus/prometheus.yml'
+  #     - '--storage.tsdb.path=/prometheus'
+  #     - '--web.console.libraries=/etc/prometheus/console_libraries'
+  #     - '--web.console.templates=/etc/prometheus/consoles'
+  #     - '--storage.tsdb.retention.time=200h'
+  #     - '--web.enable-lifecycle'
+  #   volumes:
+  #     - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+  #     - prometheus_data:/prometheus
+  #   networks:
+  #     - wechat-analytics-network
+  #   depends_on:
+  #     - wechat-analytics
+
+networks:
+  wechat-analytics-network:
+    driver: bridge
+    name: wechat-analytics-network
+
+volumes:
+  # Uncomment if using external services
+  # postgres_data:
+  #   driver: local
+  # redis_data:
+  #   driver: local
+  # prometheus_data:
+  #   driver: local
+  wechat_data:
+    driver: local
+  wechat_logs:
+    driver: local

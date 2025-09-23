@@ -10,30 +10,120 @@ from datetime import datetime
 from loguru import logger
 
 
-def setup_logging(log_level: str = "INFO", log_file: Optional[Path] = None) -> None:
-    """Configure logging with loguru"""
+def setup_logging(log_level: str = "INFO", log_file: Optional[Path] = None, debug_mode: bool = False) -> None:
+    """Configure comprehensive logging with loguru"""
     logger.remove()  # Remove default handler
 
-    # Console logging
+    # Enhanced console logging with better formatting
+    console_format = (
+        "<green>{time:YYYY-MM-DD HH:mm:ss}</green> | "
+        "<level>{level: <8}</level> | "
+        "<cyan>{name}</cyan>:<cyan>{function}</cyan> | "
+        "<level>{message}</level>"
+    )
+
+    if debug_mode:
+        console_format = (
+            "<green>{time:YYYY-MM-DD HH:mm:ss.SSS}</green> | "
+            "<level>{level: <8}</level> | "
+            "<cyan>{name}</cyan>:<cyan>{function}</cyan>:<cyan>{line}</cyan> | "
+            "<level>{message}</level>"
+        )
+
     logger.add(
         sink=lambda msg: print(msg, end=""),
         level=log_level,
-        format="<green>{time:HH:mm:ss}</green> | <level>{level: <8}</level> | <level>{message}</level>",
+        format=console_format,
         colorize=True,
     )
 
-    # File logging
+    # Enhanced file logging
     if log_file:
         log_file.parent.mkdir(exist_ok=True)
+
+        # Main log file
         logger.add(
             sink=str(log_file),
             level=log_level,
-            format="{time:YYYY-MM-DD HH:mm:ss} | {level: <8} | {name}:{function}:{line} - {message}",
+            format="{time:YYYY-MM-DD HH:mm:ss.SSS} | {level: <8} | {name}:{function}:{line} - {message}",
             rotation="10 MB",
             retention="7 days",
+            encoding="utf-8",
         )
 
-    logger.info(f"Logging configured - Level: {log_level}")
+        # Separate debug log file if in debug mode
+        if debug_mode and log_level == "DEBUG":
+            debug_log_file = log_file.parent / f"debug_{log_file.name}"
+            logger.add(
+                sink=str(debug_log_file),
+                level="DEBUG",
+                format="{time:YYYY-MM-DD HH:mm:ss.SSS} | {level: <8} | {process} | {thread} | {name}:{function}:{line} - {message}",
+                rotation="50 MB",
+                retention="3 days",
+                encoding="utf-8",
+                backtrace=True,
+                diagnose=True,
+            )
+
+        # Error-only log file
+        error_log_file = log_file.parent / "errors.log"
+        logger.add(
+            sink=str(error_log_file),
+            level="ERROR",
+            format="{time:YYYY-MM-DD HH:mm:ss.SSS} | {level: <8} | {name}:{function}:{line} - {message} | {exception}",
+            rotation="5 MB",
+            retention="30 days",
+            encoding="utf-8",
+            backtrace=True,
+            diagnose=True,
+        )
+
+    logger.info(f"🚀 Logging configured - Level: {log_level}, Debug: {debug_mode}")
+
+def create_debug_logger(name: str) -> object:
+    """Create a specialized debug logger for specific components"""
+    from loguru import logger as base_logger
+
+    debug_logger = base_logger.bind(component=name)
+    return debug_logger
+
+def log_function_call(func):
+    """Decorator to log function calls with parameters and timing"""
+    import functools
+    import time
+
+    @functools.wraps(func)
+    async def async_wrapper(*args, **kwargs):
+        start_time = time.time()
+        logger.debug(f"🔧 Calling {func.__name__} with args={len(args)}, kwargs={list(kwargs.keys())}")
+
+        try:
+            result = await func(*args, **kwargs)
+            elapsed = time.time() - start_time
+            logger.debug(f"✅ {func.__name__} completed in {elapsed:.2f}s")
+            return result
+        except Exception as e:
+            elapsed = time.time() - start_time
+            logger.error(f"❌ {func.__name__} failed after {elapsed:.2f}s: {e}")
+            raise
+
+    @functools.wraps(func)
+    def sync_wrapper(*args, **kwargs):
+        start_time = time.time()
+        logger.debug(f"🔧 Calling {func.__name__} with args={len(args)}, kwargs={list(kwargs.keys())}")
+
+        try:
+            result = func(*args, **kwargs)
+            elapsed = time.time() - start_time
+            logger.debug(f"✅ {func.__name__} completed in {elapsed:.2f}s")
+            return result
+        except Exception as e:
+            elapsed = time.time() - start_time
+            logger.error(f"❌ {func.__name__} failed after {elapsed:.2f}s: {e}")
+            raise
+
+    import asyncio
+    return async_wrapper if asyncio.iscoroutinefunction(func) else sync_wrapper
 
 
 def save_data_to_json(data: Dict[str, Any], filepath: Path) -> bool:
